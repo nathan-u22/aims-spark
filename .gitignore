@@ -26,7 +26,3 @@ DataScience/ProbabilisticParser/training/model*.txt
 /batch/src/main/resources/csv/*/*.csv
 /batch/src/main/resources/csv/*/.ipynb_checkpoints/*
 /batch/src/test/resources/csv/*/.ipynb_checkpoints/*
-# Not sure about these
-/batch/config/application.conf
-/batch/config/test.conf
-/batch/src/main/resources/test.conf

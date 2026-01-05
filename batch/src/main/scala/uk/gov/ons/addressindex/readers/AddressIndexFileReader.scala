@@ -244,10 +244,33 @@ object AddressIndexFileReader {
     119
   }
 
+  //def extractDate(filePath: String): String = {
+  //  val dateRegex1 = s"ai_aims.+(\\d{8})\\.csv$$".r
+  //  val date = dateRegex1.findFirstMatchIn(filePath).getOrElse(throw new IllegalArgumentException(s"file $filePath does not contain valid date"))
+  //      date.group(1)
+  //}
+
   def extractDate(filePath: String): String = {
-    val dateRegex1 = s"ai_aims.+(\\d{8})\\.csv$$".r
-    val date = dateRegex1.findFirstMatchIn(filePath).getOrElse(throw new IllegalArgumentException(s"file $filePath does not contain valid date"))
-        date.group(1)
+    // Match 8 digits (yyyyMMdd) or 6 digits (yyMMdd)
+    val dateRegex = ".*?(\\d{6}|\\d{8})\\.csv$".r
+
+    dateRegex.findFirstMatchIn(filePath) match {
+      case Some(m) =>
+        val raw = m.group(1)
+        if (raw.length == 6) {
+          // parse yyMMdd → expand to yyyyMMdd (assume 20xx)
+          val yy = raw.substring(0, 2).toInt
+          val prefix = if (yy >= 50) "19" else "20" // adjust threshold if needed
+          prefix + raw
+        } else {
+          raw
+        }
+
+      case None =>
+        throw new IllegalArgumentException(
+          s"file $filePath does not contain valid date"
+        )
+    }
   }
 
   def generateIndexNameFromFileName(historical : Boolean = true, skinny : Boolean = false): String = {

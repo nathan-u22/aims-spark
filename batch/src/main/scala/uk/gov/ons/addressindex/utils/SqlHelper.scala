@@ -379,7 +379,43 @@ object SqlHelper {
       .join(classificationsGrouped, Seq("uprn"), "left_outer")
       .join(rdmfGrouped, Seq("uprn"), "left_outer")
 
-    pafNagCrossHierGrouped.rdd.map {
+    //val excludedClassifications = Set("CR11","CS*","CT01HT","CT02","CT03*","CT04*","CT05","CT06","CT07","CT08*","CT09*","CT10*","CT11*","CT12","CT13*","CU06*","CU08*","CU10","CU11*","CU12","CX01PT","CX02FT","CX08","CZ*","L","LA*","LB","LB99AV","LB99BD","LC*","LD*","LF*","LL","LM*","LO*","LP*","LU*","LW*","M*","O*","RC*","U*","X","Z","ZA","ZM*","ZU*","ZV*") // example codes to ignore
+
+    val excludedClassifications: Set[String] = Set(
+      "CR11","CS","CS01","CT01HT","CT02","CT03","CT03PK","CT03PP","CT03PU","CT03VP",
+      "CT04CF","CT04RH","CT04RT","CT05","CT06","CT07",
+      "CT09","CT09CL","CT09CX","CT09MO",
+      "CT11","CT11AD","CT11LK","CT11WE","CT11WG","CT12","CT13NB",
+      "CT13SA","CT13TK","CU01","CU02","CU03WU","CU06","CU06TE",
+      "CU11","CU11OP","CU12","CX01PT","CX02FT","CX03AA","CX08","CZ","CZ01","CZ02",
+      "CZ02VI","CZ03","L","LA","LA01","LA02","LA02OC","LB99AV","LB99BD","LC","LC01","LD",
+      "LD01","LD01CC","LD01CO","LD01RN","LD01TC","LF","LF02","LF02AU","LF03","LL","LM",
+      "LM01","LM02","LM02NV","LM02VE","LM03","LM04","LM04MV","LM04PV","LO","LO01","LP",
+      "LP01","LP02","LP03","LP03PA","LP03PD","LP04","LU","LU01","LW","LW01","LW01BP",
+      "LW01BV","LW02","LW02DE","LW02DP","LW02IW","LW03","LW03LR","LW03DR","M","MA",
+      "MA99AR","MA99AS","MA99AT","MA99AG","MB","MB99TG","MF","MF99UG","MF99UR","MF99US",
+      "MF99UT","MG","MN","MN99VG","MN99VR","MN99VS","MN99VT",
+      "O","OA","OA01","OA01AL","OA01LL","OA01SQ",
+      "OA01WK","OA02","OA02DM","OA02FG","OA02NL","OA03","OA03GP","OC","OC01","OC02",
+      "OC03","OC04","OE","OE02","OE04","OE06","OF","OG","OG01","OG02","OG03","OG04","OH",
+      "OI","OI01","OI02","OI03","OI04","OI05","OI06","OI07","OI08","0I09","OI10","OI11",
+      "OI12","OI13","OI14","OI15","ON","ON01","ON02","ON03","OO","OO03","OO04","OP","OP01",
+      "OP02","OP03","OR","OR01","OR02","OR03","OR04","OS","OS02","OS03","OT","OT01","OT02",
+      "OT03","OT04","OT05","OT07","OT08","OT09","OT10","OT11","OT12","OT13","OT14","OT15","OT16",
+      "OT17","OT18","OT19","OT20","OT21","OT22","OT23","OT24","OT25","OT26","OT27","OU","OU01",
+      "OU04","OU05","OU08","RC","RC01","RD07","U","UC",
+      "UP","UU","X","Z","ZA","ZM","ZM01","ZM01OB","ZM01ST","ZM02","ZM03","ZM04","ZM05","ZM05BS",
+      "ZM05PN","ZM05CE","ZM05WI","ZU","ZU01","ZU04","ZV","ZV01","ZV02","ZV02MI","ZV02OI",
+      "ZV02QI","ZV03","ZV03SG","ZV03WL"
+    )
+
+    val pafNagCrossHierGroupedFiltered = pafNagCrossHierGrouped.filter { row =>
+      val classifications = Option(row.getAs[scala.collection.mutable.Seq[Row]]("classification")).getOrElse(Seq()) // Get the list of classifications if it exists
+      val classificationCodeOpt = classifications.map(_.getAs[String]("classificationCode")).headOption // Get the value of the first classificationCode
+      !classificationCodeOpt.exists(excludedClassifications.contains) // If the classificationCode is in the list of excludedClassifications return false (filter out)
+    }
+
+    pafNagCrossHierGroupedFiltered.rdd.map {
       row =>
         val uprn = row.getAs[Long]("uprn")
         val paf = Option(row.getAs[scala.collection.mutable.Seq[Row]]("paf")).getOrElse(Seq()).toSeq
